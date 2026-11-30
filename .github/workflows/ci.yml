@@ -65,9 +65,9 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
 
-    # ИНЦИДЕНТ 1: права на публикацию пока отсутствуют.
     permissions:
       contents: read
+      packages: write
 
     steps:
       - name: Checkout
