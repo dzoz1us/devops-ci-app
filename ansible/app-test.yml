@@ -1,0 +1,6 @@
+---
+- name: Test application deployment
+  hosts: vm
+  become: true
+  roles:
+    - app

@@ -1,0 +1,6 @@
+---
+- name: Test SSH configuration
+  hosts: vm
+  become: true
+  roles:
+    - ssh

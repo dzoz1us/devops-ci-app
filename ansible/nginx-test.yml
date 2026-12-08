@@ -1,0 +1,6 @@
+---
+- name: Test Nginx configuration
+  hosts: vm
+  become: true
+  roles:
+    - nginx
