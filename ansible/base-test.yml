@@ -1,0 +1,6 @@
+---
+- name: Test base configuration
+  hosts: vm
+  become: true
+  roles:
+    - base

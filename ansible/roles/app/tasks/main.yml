@@ -1,0 +1,40 @@
+---
+- name: Ensure devops user belongs to Docker group
+  ansible.builtin.user:
+    name: devops
+    groups:
+      - docker
+    append: true
+    state: present
+
+- name: Pull application image from GHCR
+  community.docker.docker_image:
+    name: "{{ app_image }}"
+    tag: "{{ app_tag }}"
+    source: pull
+    state: present
+
+- name: Run application container
+  community.docker.docker_container:
+    name: "{{ app_container_name }}"
+    image: "{{ app_image }}:{{ app_tag }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "127.0.0.1:{{ app_host_port }}:{{ app_internal_port }}"
+    labels:
+      managed-by: ansible
+      application: devops-ci-app
+
+- name: Wait for application health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ app_host_port }}/health"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: app_health
+  retries: 15
+  delay: 2
+  until:
+    - app_health.status == 200
+    - app_health.json.status == "ok"

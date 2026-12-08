@@ -1,0 +1,42 @@
+---
+- name: Verify deployed infrastructure
+  hosts: vm
+  become: true
+
+  tasks:
+    - name: Read effective SSH settings
+      ansible.builtin.command: sshd -T
+      register: sshd_effective
+      changed_when: false
+
+    - name: Assert SSH is hardened
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in sshd_effective.stdout"
+          - "'passwordauthentication no' in sshd_effective.stdout"
+        success_msg: "SSH security settings are correct."
+
+    - name: Get application container information
+      community.docker.docker_container_info:
+        name: "{{ app_container_name }}"
+      register: app_container
+
+    - name: Assert application container is running
+      ansible.builtin.assert:
+        that:
+          - app_container.exists
+          - app_container.container.State.Running
+        success_msg: "Application container is running."
+
+    - name: Check application health endpoint
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_host_port }}/health"
+        status_code: 200
+        return_content: true
+      register: app_health
+
+    - name: Assert application health
+      ansible.builtin.assert:
+        that:
+          - app_health.json.status == "ok"
+        success_msg: "Application health check passed."
